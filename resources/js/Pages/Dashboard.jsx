@@ -20,6 +20,7 @@ export default function Dashboard({ videos }) {
         {videos.length === 0 ? <p>No videos yet</p> : <ul className="divide-y divide-slate-200 border-y border-slate-200">
             {videos.map(video => <li key={video.id} className="flex flex-wrap items-center justify-between gap-4 py-5">
                 <div><h2 className="font-medium">{video.title}</h2><p className="mt-1 text-sm text-slate-600">{video.state}{video.expires_at && ` until ${new Date(video.expires_at).toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}</p></div>
+                {video.state === 'Active' && <video className="w-full rounded bg-black" controls preload="metadata" src={`/videos/${video.id}/play`}>Your browser does not support video playback</video>}
                 {video.state === 'Available' && <button disabled={busy} onClick={() => request(video)} className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Request access</button>}
             </li>)}
         </ul>}

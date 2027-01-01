@@ -16,6 +16,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [AccessController::class, 'catalog'])->name('dashboard');
+    Route::get('/videos/{video}/play', [\App\Http\Controllers\PlaybackController::class, 'show']);
     Route::post('/videos/{video}/requests', [AccessController::class, 'store']);
     Route::middleware(\App\Http\Middleware\RequireAdmin::class)->group(function () {
         Route::get('/admin/customers', [CustomerController::class, 'index'])->name('admin.customers');
