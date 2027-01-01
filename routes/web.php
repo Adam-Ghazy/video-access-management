@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\AccessController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
@@ -14,12 +15,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [SessionController::class, 'store'])->middleware('throttle:5,1');
 });
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [AccessController::class, 'catalog'])->name('dashboard');
+    Route::post('/videos/{video}/requests', [AccessController::class, 'store']);
     Route::middleware(\App\Http\Middleware\RequireAdmin::class)->group(function () {
         Route::get('/admin/customers', [CustomerController::class, 'index'])->name('admin.customers');
         Route::post('/admin/customers', [CustomerController::class, 'store']);
         Route::put('/admin/customers/{id}', [CustomerController::class, 'update']);
         Route::delete('/admin/customers/{id}', [CustomerController::class, 'destroy']);
+        Route::get('/admin/requests', [AccessController::class, 'index'])->name('admin.requests');
+        Route::post('/admin/requests/{accessRequest}/approve', [AccessController::class, 'approve']);
         Route::get('/admin/videos', [VideoController::class, 'index'])->name('admin.videos');
         Route::post('/admin/videos', [VideoController::class, 'store']);
         Route::put('/admin/videos/{video}', [VideoController::class, 'update']);

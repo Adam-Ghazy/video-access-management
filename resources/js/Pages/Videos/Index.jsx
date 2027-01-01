@@ -58,7 +58,7 @@ export default function Index({ videos }) {
             <div><p className="mb-2 text-sm font-medium text-slate-600">Video access</p><h1 className="text-3xl font-semibold tracking-tight">Videos</h1></div>
             <button className={button} onClick={() => router.post('/logout')}>Log out</button>
         </header>
-        <nav aria-label="Admin" className="flex gap-6 text-sm font-medium"><Link className="underline" href="/admin/customers">Customers</Link><span aria-current="page">Videos</span></nav>
+        <nav aria-label="Admin" className="flex gap-6 text-sm font-medium"><Link className="underline" href="/admin/customers">Customers</Link><span aria-current="page">Videos</span><Link className="underline" href="/admin/requests">Requests</Link></nav>
         <p className="mt-5 min-h-6 text-sm text-slate-700" role="status" aria-live="polite">{notice}</p>
         <div className="mt-6 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section aria-labelledby="list-title">

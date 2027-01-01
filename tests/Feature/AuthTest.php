@@ -22,7 +22,7 @@ class AuthTest extends TestCase
 
     public function test_dashboard_renders_for_authenticated_user(): void
     {
-        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk()->assertSee('data-page');
+        $this->actingAs(User::factory()->create()->fresh())->get('/dashboard')->assertOk()->assertSee('data-page');
     }
 
     public function test_user_can_log_in(): void
