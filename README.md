@@ -37,6 +37,14 @@ php artisan serve
 
 Open the address shown in the terminal and sign in with a demo account
 
+## Database dump
+
+The MySQL database dump is available on [Google Drive](https://drive.google.com/drive/folders/1ygvYG8iSyaHN6VKlFUNYlfSj3bo5sGG6?usp=sharing)
+
+You can import the dump into a MySQL database instead of running the migrations and seeder. Update the database connection in `.env` to match your MySQL configuration
+
+The dump contains video records but not the uploaded video files. Upload a video through the admin page to test playback
+
 ## Demo accounts
 
 These accounts are for local demos only
