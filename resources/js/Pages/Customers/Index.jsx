@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 
 const field = 'mt-2 block w-full rounded border border-slate-400 bg-white px-3 py-2 text-slate-950 focus:outline-2 focus:outline-offset-2 focus:outline-slate-800';
 const button = 'cursor-pointer rounded border border-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 disabled:cursor-wait disabled:opacity-50';
@@ -54,7 +54,8 @@ export default function Index({ customers }) {
             <div><p className="mb-2 text-sm font-medium text-slate-600">Video access</p><h1 className="text-3xl font-semibold tracking-tight">Customers</h1></div>
             <button className={button} onClick={() => router.post('/logout')}>Log out</button>
         </header>
-        <p className="min-h-6 text-sm text-slate-700" role="status" aria-live="polite">{notice}</p>
+        <nav aria-label="Admin" className="flex gap-6 text-sm font-medium"><span aria-current="page">Customers</span><Link className="underline" href="/admin/videos">Videos</Link></nav>
+        <p className="mt-5 min-h-6 text-sm text-slate-700" role="status" aria-live="polite">{notice}</p>
         <div className="mt-6 grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section aria-labelledby="list-title">
                 <h2 id="list-title" className="mb-5 text-xl font-semibold">Customer list</h2>

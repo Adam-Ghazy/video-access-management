@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -19,6 +20,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/customers', [CustomerController::class, 'store']);
         Route::put('/admin/customers/{id}', [CustomerController::class, 'update']);
         Route::delete('/admin/customers/{id}', [CustomerController::class, 'destroy']);
+        Route::get('/admin/videos', [VideoController::class, 'index'])->name('admin.videos');
+        Route::post('/admin/videos', [VideoController::class, 'store']);
+        Route::put('/admin/videos/{video}', [VideoController::class, 'update']);
+        Route::delete('/admin/videos/{video}', [VideoController::class, 'destroy']);
     });
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 });
