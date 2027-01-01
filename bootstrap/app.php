@@ -11,7 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(append: [\Inertia\Middleware::class]);
+        $middleware->redirectUsersTo(fn ($request) => $request->user()?->role === 'admin'
+            ? route('admin.customers')
+            : route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
