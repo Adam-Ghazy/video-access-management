@@ -21,7 +21,7 @@ class AccessTest extends TestCase
         $user->role = 'admin';
         $user->save();
 
-        $this->actingAs($user)->get('/admin/customers')->assertOk()->assertSee('Customer management is not available yet');
+        $this->actingAs($user)->get('/admin/customers')->assertOk()->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->component('Customers/Index'));
     }
 
     public function test_new_users_are_customers(): void

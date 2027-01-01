@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SessionController;
+use App\Http\Controllers\CustomerController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,10 +14,11 @@ Route::middleware('guest')->group(function () {
 });
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Dashboard'))->name('dashboard');
-    Route::get('/admin/customers', function () {
-        abort_unless(auth()->user()->role === 'admin', 403);
-
-        return response('Customer management is not available yet');
-    })->name('admin.customers');
+    Route::middleware(\App\Http\Middleware\RequireAdmin::class)->group(function () {
+        Route::get('/admin/customers', [CustomerController::class, 'index'])->name('admin.customers');
+        Route::post('/admin/customers', [CustomerController::class, 'store']);
+        Route::put('/admin/customers/{id}', [CustomerController::class, 'update']);
+        Route::delete('/admin/customers/{id}', [CustomerController::class, 'destroy']);
+    });
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 });
