@@ -24,7 +24,9 @@ class SessionController extends Controller
         }
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard'));
+        $request->session()->forget('url.intended');
+
+        return redirect()->route($request->user()->role === 'admin' ? 'admin.customers' : 'dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse
