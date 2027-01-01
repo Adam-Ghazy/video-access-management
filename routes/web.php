@@ -25,6 +25,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/customers/{id}', [CustomerController::class, 'destroy']);
         Route::get('/admin/requests', [AccessController::class, 'index'])->name('admin.requests');
         Route::post('/admin/requests/{accessRequest}/approve', [AccessController::class, 'approve']);
+        Route::put('/admin/requests/{accessRequest}/access', [AccessController::class, 'updateAccess']);
+        Route::post('/admin/requests/{accessRequest}/end', [AccessController::class, 'end']);
+        Route::get('/admin/videos/{video}/preview', [\App\Http\Controllers\PlaybackController::class, 'preview']);
         Route::get('/admin/videos', [VideoController::class, 'index'])->name('admin.videos');
         Route::post('/admin/videos', [VideoController::class, 'store']);
         Route::put('/admin/videos/{video}', [VideoController::class, 'update']);

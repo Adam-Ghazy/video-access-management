@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { transform } from 'esbuild';
+
+const source = await readFile('resources/js/Pages/Videos/Index.jsx', 'utf8');
+const compiled = await transform(source, { loader: 'jsx', format: 'cjs' });
+let states = [];
+let cursor = 0;
+const React = { createElement: (type, props, ...children) => ({ type, props: { ...props, children } }), useState: initial => { const index = cursor++; if (!(index in states)) states[index] = initial; return [states[index], value => { states[index] = value; }]; }, useEffect: () => {}, useRef: () => ({ current: null }) };
+const inertia = { Head: 'Head', router: { delete() {} }, useForm: data => ({ data, errors: {}, reset() {}, clearErrors() {}, setData() {}, transform() {}, post() {} }) };
+const module = { exports: {} };
+vm.runInNewContext(compiled.code, { module, exports: module.exports, require: name => name === 'react' ? React : name === '@inertiajs/react' ? inertia : 'AppLayout' });
+function nodes(node) { return !node || typeof node !== 'object' ? [] : [node, ...(node.props?.children?.flat(Infinity) || []).flatMap(nodes)]; }
+function render() { cursor = 0; return module.exports.default({ videos: [{ id: 7, title: 'Private' }] }); }
+let page = render();
+assert.equal(nodes(page).filter(node => node.type === 'video').length, 0, 'no player before preview');
+const open = nodes(page).find(node => node.type === 'button' && node.props['aria-label'] === 'Preview Private');
+assert.ok(open, 'preview action exists');
+open.props.onClick({ currentTarget: {} });
+page = render();
+const player = nodes(page).find(node => node.type === 'video');
+assert.ok(player);
+assert.equal(player.props.src, '/admin/videos/7/preview');
+assert.equal(player.props.preload, 'none');
+assert.equal(player.props.controls, true);
+const dialog = nodes(page).find(node => node.type === 'dialog' && nodes(node).includes(player));
+assert.ok(dialog?.props['aria-labelledby'], 'preview uses a labelled native dialog');
+assert.ok(nodes(page).some(node => node.type === 'button' && node.props['aria-label'] === 'Edit Private'));
+assert.ok(nodes(page).some(node => node.type === 'button' && node.props['aria-label'] === 'Delete Private'));
+const close = nodes(dialog).find(node => node.type === 'button' && node.props.children.includes('Close'));
+assert.ok(close);
+close.props.onClick();
+assert.equal(nodes(render()).filter(node => node.type === 'video').length, 0, 'closing removes player');
+open.props.onClick({ currentTarget: {} });
+page = render();
+let prevented = false;
+nodes(page).find(node => node.type === 'dialog' && nodes(node).some(child => child.type === 'video')).props.onCancel({ preventDefault() { prevented = true; } });
+assert.ok(prevented);
+assert.equal(nodes(render()).filter(node => node.type === 'video').length, 0, 'Escape removes player');
+console.log('Video preview regression passed');

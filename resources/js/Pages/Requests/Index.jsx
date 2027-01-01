@@ -1,28 +1,72 @@
-import React from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Head, useForm } from '@inertiajs/react';
+import AppLayout from '../../Layouts/AppLayout';
 
-const button = 'rounded border border-slate-700 px-4 py-2 text-sm font-medium disabled:opacity-50';
-function Review({ item }) {
-    const form = useForm({ starts_at: '', expires_at: '' });
+const zone = 'Asia/Jakarta';
+const parts = value => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
+const inputTime = value => { const p = parts(value); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+const displayTime = value => new Intl.DateTimeFormat('en-GB', { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+
+function Review({ item, now }) {
+    const [editing, setEditing] = useState(false);
+    const [preview, setPreview] = useState(false);
+    const [confirmEnd, setConfirmEnd] = useState(false);
+    const dialog = useRef(null);
+    const editButton = useRef(null);
+    const access = item.access;
+    const endForm = useForm({});
+    const form = useForm({ starts_at: access ? inputTime(access.starts_at) : '', expires_at: access ? inputTime(access.expires_at) : '' });
+    const state = item.status === 'approved' && access ? (now >= new Date(access.expires_at).getTime() ? 'Expired' : now < new Date(access.starts_at).getTime() ? 'Scheduled' : 'Active') : item.status === 'pending' ? 'Pending' : item.status;
+    useEffect(() => {
+        if (!editing) return;
+        const element = dialog.current;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        element.showModal();
+        return () => {
+            if (element.open) element.close();
+            document.body.style.overflow = previousOverflow;
+            editButton.current?.focus();
+        };
+    }, [editing]);
+    function closeEdit() { form.clearErrors(); setEditing(false); }
     function submit(event) {
         event.preventDefault();
-        form.post(`/admin/requests/${item.id}/approve`, { preserveScroll: true });
+        const options = { preserveScroll: true, onSuccess: () => setEditing(false) };
+        if (item.status === 'pending') form.post(`/admin/requests/${item.id}/approve`, options);
+        else form.put(`/admin/requests/${item.id}/access`, options);
     }
-    return <li className="grid gap-5 py-6 md:grid-cols-2">
-        <div><h2 className="font-medium">{item.video.title}</h2><p className="mt-1 text-sm text-slate-600">{item.user.name} · {item.user.email}</p><p className="mt-2 text-sm capitalize">{item.status}</p>{item.access && <p className="mt-2 text-sm text-slate-600">{item.access.starts_at} to {item.access.expires_at} UTC</p>}</div>
-        {item.status === 'pending' && <form onSubmit={submit} className="grid gap-3" noValidate>
-            <p className="text-sm text-slate-600">Enter times in UTC</p>
-            {['starts_at', 'expires_at'].map((name, i) => <div key={name}><label htmlFor={`${name}-${item.id}`} className="text-sm font-medium">{i ? 'Expires' : 'Starts'}</label><input id={`${name}-${item.id}`} type="datetime-local" className="mt-1 block w-full rounded border border-slate-400 px-3 py-2" value={form.data[name]} onChange={e => form.setData(name, e.target.value)} aria-invalid={!!form.errors[name]} />{form.errors[name] && <p role="alert" className="mt-1 text-sm text-red-700">{form.errors[name]}</p>}</div>)}
-            {form.errors.request && <p role="alert" className="text-sm text-red-700">{form.errors.request}</p>}
-            <div><button disabled={form.processing} className={`${button} bg-slate-900 text-white`}>Approve</button></div>
-        </form>}
+    function openEdit() {
+        form.setData({ starts_at: inputTime(access.starts_at), expires_at: inputTime(access.expires_at) });
+        form.clearErrors();
+        setEditing(true);
+    }
+    const fields = <>
+        <div className="request-fields">{[['starts_at', 'Start'], ['expires_at', 'End']].map(([name, label]) => <div key={name}><label htmlFor={`${name}-${item.id}`}>{label}</label><input id={`${name}-${item.id}`} type="datetime-local" value={form.data[name]} onChange={e => form.setData(name, e.target.value)} aria-invalid={!!form.errors[name]} aria-describedby={form.errors[name] ? `${name}-error-${item.id}` : undefined} />{form.errors[name] && <p id={`${name}-error-${item.id}`} role="alert" className="request-error">{form.errors[name]}</p>}</div>)}</div>
+        {form.errors.request && <p role="alert" className="request-error">{form.errors.request}</p>}
+    </>;
+    return <li className="request-row">
+        <div className="request-identity"><span className="request-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M8 5.5v13l10-6.5z" strokeLinejoin="round" /></svg></span><div><h3>{item.video.title}</h3><p>{item.user.name}</p><p className="request-email">{item.user.email}</p></div></div>
+        <div className="request-status"><span className="request-mobile-label">Status</span><span className={`request-state request-state-${state.toLowerCase()}`}><span aria-hidden="true" />{state}</span></div>
+        <div className="request-date"><span className="request-mobile-label">Start</span>{access ? <time dateTime={access.starts_at}>{displayTime(access.starts_at)}</time> : '—'}</div>
+        <div className="request-date"><span className="request-mobile-label">End</span>{access ? <time dateTime={access.expires_at}>{displayTime(access.expires_at)}</time> : '—'}</div>
+        <div className="request-row-actions">
+            <button type="button" className="request-preview-toggle" aria-expanded={preview} onClick={() => setPreview(!preview)}>{preview ? 'Close preview' : 'Preview video'}</button>
+            {item.status === 'approved' && access && <button ref={editButton} type="button" className="request-edit" onClick={openEdit}>Edit access period</button>}
+            {(state === 'Active' || state === 'Scheduled') && (!confirmEnd ? <button type="button" className="request-preview-toggle" onClick={() => { endForm.clearErrors(); setConfirmEnd(true); }}>End access</button> : <form className="request-end" onSubmit={event => { event.preventDefault(); endForm.post(`/admin/requests/${item.id}/end`, { preserveScroll: true, onSuccess: () => { setConfirmEnd(false); setEditing(false); } }); }}><p>End this customer's access to this video?</p><div className="request-actions"><button type="submit" disabled={endForm.processing}>Confirm end access</button><button type="button" className="request-cancel" disabled={endForm.processing} onClick={() => { endForm.clearErrors(); setConfirmEnd(false); }}>Cancel</button></div></form>)}
+            {endForm.errors.end && <p role="alert" className="request-error">{endForm.errors.end}</p>}
+        </div>
+        {preview && <div className="request-preview"><video controls preload="none" src={`/admin/videos/${item.video.id}/preview`} aria-label={`Preview ${item.video.title}`} /></div>}
+        {item.status === 'ended' && <p className="request-ended">Access ended at <time dateTime={item.updated_at}>{displayTime(item.updated_at)}</time> Asia/Jakarta (UTC+7)</p>}
+        {item.status === 'pending' && <form onSubmit={submit} className="request-form" noValidate><div><h4>Set access period</h4><p>All times in Asia/Jakarta (UTC+7). End must be later than start. Check AM or PM if shown.</p></div>{fields}<div className="request-actions"><button type="submit" disabled={form.processing}>Approve request</button></div></form>}
+        {editing && <dialog ref={dialog} className="request-dialog" aria-labelledby={`edit-title-${item.id}`} aria-describedby={`edit-description-${item.id}`} onCancel={event => { event.preventDefault(); closeEdit(); }}><form onSubmit={submit} className="request-form" noValidate><div><h4 id={`edit-title-${item.id}`}>Edit access period</h4><p id={`edit-description-${item.id}`}>All times in Asia/Jakarta (UTC+7). End must be later than start. Check AM or PM if shown.</p></div>{fields}<div className="request-actions"><button type="submit" disabled={form.processing}>Save changes</button><button type="button" className="request-cancel" onClick={closeEdit}>Cancel</button></div></form></dialog>}
     </li>;
 }
 export default function Index({ requests }) {
-    return <main className="mx-auto max-w-5xl px-5 py-10 text-slate-950 sm:px-8 sm:py-14">
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 10000); return () => clearInterval(timer); }, []);
+    return <AppLayout role="admin" title="Requests">
         <Head title="Requests" />
-        <header className="mb-8 flex flex-wrap justify-between gap-4 border-b border-slate-200 pb-6"><div><p className="mb-2 text-sm text-slate-600">Video access</p><h1 className="text-3xl font-semibold">Requests</h1></div><button className={button} onClick={() => router.post('/logout')}>Log out</button></header>
-        <nav aria-label="Admin" className="flex gap-6 text-sm font-medium"><Link className="underline" href="/admin/customers">Customers</Link><Link className="underline" href="/admin/videos">Videos</Link><span aria-current="page">Requests</span></nav>
-        <section className="mt-10"><h2 className="mb-5 text-xl font-semibold">Access requests</h2>{requests.length === 0 ? <p className="text-slate-600">No requests yet</p> : <ul className="divide-y divide-slate-200 border-y border-slate-200">{requests.map(item => <Review key={item.id} item={item} />)}</ul>}</section>
-    </main>;
+        <section className="panel request-panel"><div className="request-panel-heading"><div><h2>Access requests</h2><p>Times shown in Asia/Jakarta (UTC+7)</p></div></div>{requests.length === 0 ? <p className="request-empty">No requests yet</p> : <><div className="request-columns" aria-hidden="true"><span>Video / Customer</span><span>Status</span><span>Start</span><span>End</span><span>Actions</span></div><ul>{requests.map(item => <Review key={item.id} item={item} now={now} />)}</ul></>}</section>
+    </AppLayout>;
 }

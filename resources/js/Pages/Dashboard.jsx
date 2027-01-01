@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
+import AppLayout from '../Layouts/AppLayout';
 
 export default function Dashboard({ videos }) {
     const [error, setError] = useState('');
@@ -9,20 +10,24 @@ export default function Dashboard({ videos }) {
         setBusy(true);
         router.post(`/videos/${video.id}/requests`, {}, { preserveScroll: true, onError: errors => setError(errors.request || 'Could not send request'), onFinish: () => setBusy(false) });
     }
-    return <main className="mx-auto max-w-5xl px-5 py-10 text-slate-950 sm:px-8 sm:py-14">
+    return <AppLayout role="customer" title="Videos">
         <Head title="Videos" />
-        <header className="mb-10 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
-            <div><p className="mb-2 text-sm text-slate-600">Video access</p><h1 className="text-3xl font-semibold">Videos</h1></div>
-            <button className="rounded border border-slate-700 px-4 py-2" onClick={() => router.post('/logout')}>Log out</button>
-        </header>
-        <p className="mb-6 text-slate-600">Request access to a video</p>
-        {error && <p role="alert" className="mb-5 text-red-700">{error}</p>}
-        {videos.length === 0 ? <p>No videos yet</p> : <ul className="divide-y divide-slate-200 border-y border-slate-200">
-            {videos.map(video => <li key={video.id} className="flex flex-wrap items-center justify-between gap-4 py-5">
-                <div><h2 className="font-medium">{video.title}</h2><p className="mt-1 text-sm text-slate-600">{video.state}{video.expires_at && ` until ${new Date(video.expires_at).toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`}</p></div>
-                {video.state === 'Active' && <video className="w-full rounded bg-black" controls preload="metadata" src={`/videos/${video.id}/play`}>Your browser does not support video playback</video>}
-                {video.state === 'Available' && <button disabled={busy} onClick={() => request(video)} className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Request access</button>}
+        <div className="page-heading"><h1>Videos</h1><p className="mt-2 text-neutral-600">Browse the catalog and request access to watch</p></div>
+        {error && <p role="alert" className="mb-5 text-neutral-900">{error}</p>}
+        {videos.length === 0 ? <div className="panel text-neutral-600">No videos yet</div> : <ul className="catalog-grid">
+            {videos.map(video => <li key={video.id} className="video-card">
+                {video.state === 'Active' ? <video className="video-media" controls preload="metadata" src={`/videos/${video.id}/play`} aria-label={`Play ${video.title}`}>Your browser does not support video playback</video> : <div className="video-placeholder" aria-label="Video locked">
+                    <div className="placeholder-shapes" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+                </div>}
+                <div className="video-card-body">
+                    <div className="video-card-heading"><h2>{video.title}</h2><span className="video-state">{video.state}</span></div>
+                    {video.expires_at && <p className="video-detail">Access ends {new Date(video.expires_at).toLocaleString()} ({Intl.DateTimeFormat().resolvedOptions().timeZone})</p>}
+                    {video.state === 'Available' && <button disabled={busy} onClick={() => request(video)} className="video-request">Request access</button>}
+                    {video.state === 'Pending' && <p className="video-detail">Request pending</p>}
+                    {video.state === 'Scheduled' && <p className="video-detail">Access is scheduled</p>}
+                </div>
             </li>)}
         </ul>}
-    </main>;
+    </AppLayout>;
 }

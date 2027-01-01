@@ -46,19 +46,51 @@ class AccessController extends Controller
 
     public function approve(Request $request, AccessRequest $accessRequest)
     {
-        $data = $request->validate([
-            'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
-            'expires_at' => ['required', 'date_format:Y-m-d\TH:i', 'after:starts_at', 'after:now'],
-        ]);
-        DB::transaction(function () use ($accessRequest, $data) {
+        return $this->saveWindow($request, $accessRequest, false);
+    }
+
+    public function updateAccess(Request $request, AccessRequest $accessRequest)
+    {
+        return $this->saveWindow($request, $accessRequest, true);
+    }
+
+    public function end(AccessRequest $accessRequest)
+    {
+        DB::transaction(function () use ($accessRequest) {
             Video::whereKey($accessRequest->video_id)->lockForUpdate()->firstOrFail();
             $item = AccessRequest::whereKey($accessRequest->id)->lockForUpdate()->firstOrFail();
-            if ($item->status !== 'pending') throw ValidationException::withMessages(['request' => 'This request has already been reviewed']);
-            if (\Carbon\Carbon::createFromFormat('Y-m-d\TH:i', $data['expires_at'], 'UTC')->lessThanOrEqualTo(now())) throw ValidationException::withMessages(['expires_at' => 'The expiry must be in the future']);
-            $exists = AccessRequest::where('user_id', $item->user_id)->where('video_id', $item->video_id)->where('status', 'approved')->whereHas('access', fn ($q) => $q->where('expires_at', '>', now()))->exists();
-            if ($exists) throw ValidationException::withMessages(['request' => 'This customer already has access']);
-            $item->access()->create($data);
-            $item->update(['status' => 'approved']);
+            $access = $item->access()->lockForUpdate()->first();
+            if ($item->status !== 'approved' || ! $access || $access->expires_at->lessThanOrEqualTo(now())) {
+                throw ValidationException::withMessages(['end' => 'This access is no longer active or scheduled']);
+            }
+            $item->update(['status' => 'ended']);
+        }, 3);
+
+        return redirect()->route('admin.requests');
+    }
+
+    private function saveWindow(Request $request, AccessRequest $accessRequest, bool $editing)
+    {
+        $data = $request->validate(\App\Support\AccessWindow::rules(), \App\Support\AccessWindow::messages());
+        [$start, $end] = \App\Support\AccessWindow::toUtc($data);
+        DB::transaction(function () use ($accessRequest, $start, $end, $editing) {
+            Video::whereKey($accessRequest->video_id)->lockForUpdate()->firstOrFail();
+            $item = AccessRequest::whereKey($accessRequest->id)->lockForUpdate()->firstOrFail();
+            if ($item->status !== ($editing ? 'approved' : 'pending')) throw ValidationException::withMessages(['request' => 'This request cannot be updated']);
+            if ($end->lessThanOrEqualTo(now())) throw ValidationException::withMessages(['expires_at' => 'The end must be in the future']);
+            $others = AccessRequest::where('user_id', $item->user_id)->where('video_id', $item->video_id)->where('id', '!=', $item->id);
+            $pending = (clone $others)->where('status', 'pending')->exists();
+            $conflict = (clone $others)->where('status', 'approved')->whereHas('access', fn ($q) => $q->where('expires_at', '>', now())->orWhere(fn ($q) => $q->where('starts_at', '<', $end)->where('expires_at', '>', $start)))->exists();
+            if ($pending || $conflict) throw ValidationException::withMessages(['request' => 'Another pending request or conflicting access exists for this customer and video']);
+            $window = ['starts_at' => $start, 'expires_at' => $end];
+            if ($editing) {
+                $access = $item->access()->lockForUpdate()->first();
+                if (! $access) throw ValidationException::withMessages(['request' => 'This approved request has no access period']);
+                $access->update($window);
+            } else {
+                $item->access()->create($window);
+                $item->update(['status' => 'approved']);
+            }
         }, 3);
         return redirect()->route('admin.requests');
     }

@@ -7,9 +7,10 @@ export default function Login() {
         event.preventDefault();
         post('/login', { onFinish: () => reset('password') });
     }
-    return <main className="mx-auto max-w-sm p-8">
+    return <main className="login-page"><div className="login-card">
         <Head title="Log in" />
-        <h1 className="mb-6 text-2xl font-semibold">Log in</h1>
+        <div className="flex items-center gap-3"><span className="brand-mark" aria-hidden="true">V</span><strong>Video access</strong></div>
+        <h1>Log in</h1>
         <form onSubmit={submit} className="grid gap-4">
             <label>Email<input className="block w-full border p-2" type="email" autoComplete="email" value={data.email} onChange={e => setData('email', e.target.value)} required /></label>
             {errors.email && <p role="alert">{errors.email}</p>}
@@ -17,5 +18,5 @@ export default function Login() {
             {errors.password && <p role="alert">{errors.password}</p>}
             <button className="bg-black p-2 text-white" disabled={processing}>Log in</button>
         </form>
-    </main>;
+    </div></main>;
 }

@@ -19,6 +19,18 @@ class PlaybackController extends Controller
             ->exists();
         abort_unless($allowed, 403);
 
+        return $this->stream($request, $video);
+    }
+
+    public function preview(Request $request, Video $video)
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+
+        return $this->stream($request, $video);
+    }
+
+    private function stream(Request $request, Video $video)
+    {
         $disk = Storage::disk('videos');
         abort_unless($disk->exists($video->path), 404);
         $size = $disk->size($video->path);

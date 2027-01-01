@@ -45,9 +45,9 @@ class RequestTest extends TestCase
         $this->actingAs($customer)->post("/videos/{$video->id}/requests")->assertRedirect();
         $this->post("/videos/{$video->id}/requests")->assertSessionHasErrors('request');
         $item = \App\Models\AccessRequest::firstOrFail();
-        $this->actingAs($admin)->post("/admin/requests/{$item->id}/approve", ['starts_at' => '2027-01-01T12:00', 'expires_at' => '2027-01-01T12:00'])->assertSessionHasErrors('expires_at');
+        $this->actingAs($admin)->post("/admin/requests/{$item->id}/approve", ['starts_at' => '2027-01-01T19:00', 'expires_at' => '2027-01-01T19:00'])->assertSessionHasErrors('expires_at');
         $this->assertDatabaseCount('video_accesses', 0);
-        $this->post("/admin/requests/{$item->id}/approve", ['starts_at' => '2027-01-01T12:01', 'expires_at' => '2027-01-01T13:00'])->assertRedirect('/admin/requests');
+        $this->post("/admin/requests/{$item->id}/approve", ['starts_at' => '2027-01-01T19:01', 'expires_at' => '2027-01-01T20:00'])->assertRedirect('/admin/requests');
         $this->post("/admin/requests/{$item->id}/approve", ['starts_at' => '2027-01-01T12:00', 'expires_at' => '2027-01-01T14:00'])->assertSessionHasErrors('request');
         $this->assertDatabaseCount('video_accesses', 1);
         $this->actingAs($customer)->get('/dashboard')->assertInertia(fn ($page) => $page->where('videos.0.state', 'Scheduled'));
